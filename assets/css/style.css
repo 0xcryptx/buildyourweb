@@ -2973,3 +2973,73 @@ textarea {
     text-underline-offset: 4px;
   }
 }
+
+/* Projects page on phones: 2-column grid; a lone last card spans both columns */
+@media (max-width: 760px) {
+  .project-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem 0.75rem;
+  }
+
+  .project-grid .project:first-child {
+    grid-column: auto;
+  }
+
+  .project-grid .project:first-child .browser-view {
+    aspect-ratio: 16 / 10;
+  }
+
+  .project-grid .project:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .project-grid .browser-bar {
+    height: 1.3rem;
+    gap: 0.25rem;
+    padding-inline: 0.5rem;
+  }
+
+  .project-grid .browser-bar i {
+    width: 5px;
+    height: 5px;
+  }
+
+  .project-grid .browser-url {
+    display: none;
+  }
+
+  .project-grid .project-body {
+    padding-top: 0.6rem;
+  }
+
+  .project-grid .project-meta {
+    margin-bottom: 0.35rem;
+    font-size: 0.6rem;
+    gap: 0.25rem;
+  }
+
+  .project-grid .project-meta > span:not(.tag) {
+    display: none;
+  }
+
+  .project-grid .tag {
+    font-size: 0.6rem;
+    padding: 0.15rem 0.45rem;
+  }
+
+  .project-grid .project-body h3 {
+    font-size: 1.05rem;
+    line-height: 1.2;
+    margin-bottom: 0.3rem;
+  }
+
+  .project-grid .project-body p {
+    font-size: 0.78rem;
+    line-height: 1.4;
+  }
+
+  .project-grid .project-cta {
+    margin-top: 0.4rem;
+    font-size: 0.8rem;
+  }
+}
