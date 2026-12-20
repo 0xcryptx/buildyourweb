@@ -3061,3 +3061,14 @@ html{scrollbar-color:#6fe3f5 #eef3f7}
  body .site-header .btn.nav-cta::before{background:#6fe3f5}
  body .site-header .btn.nav-cta:hover{background:#6fe3f5;color:#0b1f33;border-color:#6fe3f5}
 }
+.notebook:has(img[src*="Launch Your Business/"]) .mac-bar{--tint:#181818}
+.handset:has(img[src*="phones/launch-your-business."]) .phone-status{background:#1e1e1e;color:#fff}
+
+/* Service filters: short labels on phones, sideways scroll as a last resort */
+@media(max-width:640px){
+ .filter-slot .filters .fl{display:none}
+ .filter-slot .filters{overflow-x:auto;scrollbar-width:none;justify-content:flex-start;overscroll-behavior-x:contain}
+ .filter-slot .filters::-webkit-scrollbar{display:none}
+ .filter-slot .filters{gap:2px}
+ .filter-slot .filters button{flex:none;padding-inline:clamp(7px,2.7vw,13px)}
+}

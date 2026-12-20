@@ -1008,7 +1008,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
 /* Back button returns to where the visitor came from: home, or Projects with the same filter and scroll. */
 (() => {
-  const names = { all: "All projects", business: "Business", event: "Events", personal: "Personal" };
+  const names = { all: "All projects", business: "Business websites", landing: "Landing pages", portfolio: "Portfolios", linkhub: "Link hubs" };
   document.addEventListener("click", (e) => {
     const card = e.target.closest?.("a[href*='/work/'], a[href^='work/']");
     if (!card || /\/work\//.test(location.pathname) || card.classList.contains("back")) return;
