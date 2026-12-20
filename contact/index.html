@@ -51,14 +51,11 @@
       name="twitter:image"
       content="https://www.buildyourweb.ae/assets/Logo/favicon.png?v=7"
     />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/npm/intl-tel-input@27.0.0/dist/css/intlTelInput.css"
     />
-    <link rel="stylesheet" href="../assets/css/style.css?v=216" />
+    <link rel="stylesheet" href="../assets/css/style.css?v=247" />
   </head>
   <body data-page="contact">
     <a class="skip-link" href="#main">Skip to content</a>
@@ -81,20 +78,24 @@
     </header>
 
     <main id="main">
-      <section class="page-hero">
-        <div class="container">
-          <span class="eyebrow">Contact</span>
-          <h1>Tell us about your project</h1>
+      <section class="section"><div class="container inquiry"><div class="invitation"><span class="eyebrow">Contact</span>
+          <h1>Let’s <em>talk.</em></h1>
           <p class="lead">Fill in the form and we'll reply within 24 hours. Prefer to chat? <a href="https://wa.me/message/2WZRG66PRXP6H1" target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a> for a faster answer.</p>
-        </div>
-      </section>
-
-      <section class="section section--tight">
-        <div class="container contact-grid">
-          <form id="contact-form" class="reveal" action="https://api.web3forms.com/submit" method="POST" novalidate>
+        <aside class="contact-side reveal">
+            <div class="contact-card">
+              <h3>Reach us directly</h3>
+              <p class="contact-row"><span class="spec-label">WhatsApp</span><a href="https://wa.me/message/2WZRG66PRXP6H1" target="_blank" rel="noopener noreferrer">+971 50 993 7517</a></p>
+              <p class="contact-row"><span class="spec-label">Email</span><a href="mailto:buildyourweb.ae@gmail.com">buildyourweb.ae@gmail.com</a></p>
+              <p class="contact-row"><span class="spec-label">Based in</span><span>Dubai, United Arab Emirates</span></p>
+            </div>
+            <div id="contactMap" class="contact-map-canvas" aria-label="Map of Dubai, United Arab Emirates">
+              <p class="contact-map-fallback">Loading map…</p>
+            </div>
+          </aside></div><form id="contact-form" class="reveal" action="https://api.web3forms.com/submit" method="POST" novalidate>
             <input type="hidden" name="access_key" value="435716ae-fb2f-4300-a21e-dfc6bfb8d455" />
             <input type="hidden" name="from_name" value="Build Your Web" />
             <input type="hidden" name="subject" value="New Build Your Web Project Inquiry" />
+            <h2 class="form-heading">Your details</h2>
             <div class="field">
               <label for="full-name">Full name <span class="req">*</span></label>
               <input id="full-name" name="Full Name" type="text" autocomplete="name" placeholder="Your full name" required />
@@ -107,6 +108,7 @@
               <label for="phone-number">Phone number <span class="req">*</span></label>
               <input id="phone-number" name="phone_raw" type="tel" inputmode="tel" autocomplete="tel-national" required />
             </div>
+            <h2 class="form-heading">Your project</h2>
             <div class="field">
               <label for="service-needed">Service needed <span class="req">*</span></label>
               <select id="service-needed" name="Service Needed" required>
@@ -157,17 +159,7 @@
             </div>
           </form>
 
-          <aside class="contact-side reveal">
-            <div class="contact-card">
-              <h3>Reach us directly</h3>
-              <p class="contact-row"><span class="spec-label">WhatsApp</span><a href="https://wa.me/message/2WZRG66PRXP6H1" target="_blank" rel="noopener noreferrer">+971 50 993 7517</a></p>
-              <p class="contact-row"><span class="spec-label">Email</span><a href="mailto:buildyourweb.ae@gmail.com">buildyourweb.ae@gmail.com</a></p>
-              <p class="contact-row"><span class="spec-label">Based in</span><span>Dubai, United Arab Emirates</span></p>
-            </div>
-            <div id="contactMap" class="contact-map-canvas" aria-label="Map of Dubai, United Arab Emirates">
-              <p class="contact-map-fallback">Loading map…</p>
-            </div>
-          </aside>
+
         </div>
       </section>
 
@@ -217,12 +209,11 @@
         </div>
         <div class="footer-bottom">
           <span>© <span data-year>2026</span> Build Your Web · Dubai, UAE</span>
-          <span>Designed &amp; built in-house</span>
         </div>
       </div>
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/intl-tel-input@27.0.0/dist/js/intlTelInput.min.js"></script>
-    <script src="../assets/js/main.js?v=205"></script>
+    <script src="../assets/js/main.js?v=219"></script>
   </body>
 </html>

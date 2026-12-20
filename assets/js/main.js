@@ -86,157 +86,138 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   });
 
-  /* ---------- Project modal ---------- */
-  const initProjectModals = () => {
-    const projects = Array.from(document.querySelectorAll(".project[data-modal-title]"));
-    if (!projects.length) return;
+  // Keep the selected collection when returning from a project.
+  const filters = [...document.querySelectorAll("[data-filter]")];
+  const cards = [...document.querySelectorAll(".project-grid .project")];
+  function filterWork(kind) {
+    filters.forEach(button => button.setAttribute("aria-pressed", String(button.dataset.filter === kind)));
+    cards.forEach(card => {
+      card.hidden = kind !== "all" && kind !== card.dataset.kind;
+      if (!card.hidden) card.classList.add("is-visible");
+    });
+  }
+  if (filters.length) {
+    const bar = filters[0].parentElement;
+    const slot = bar.parentElement;
+    let dockAt;
+    function syncDock() {
+      slot.classList.toggle("docked", window.scrollY >= dockAt);
+    }
+    function measureDock() {
+      slot.style.minHeight = "calc(var(--dock) + " + bar.offsetHeight + "px)";
+      dockAt = slot.getBoundingClientRect().top + window.scrollY;
+      syncDock();
+    }
+    measureDock();
+    new ResizeObserver(measureDock).observe(document.querySelector(".page-hero"));
+    window.addEventListener("resize", measureDock);
+    window.addEventListener("scroll", syncDock, { passive: true });
+    window.addEventListener("pageshow", measureDock);
+    filterWork(history.state?.collection || new URLSearchParams(location.search).get("filter") || "all");
+    filters.forEach(button => button.addEventListener("click", () => {
+      const collection = button.dataset.filter;
+      history.replaceState({...history.state, collection}, "");
+      const update = () => {
+        filterWork(collection);
+        if (window.scrollY > dockAt) window.scrollTo({top:Math.ceil(dockAt), behavior:"instant"});
+      };
+      if (!prefersReducedMotion && document.startViewTransition) {
+        const transition = document.startViewTransition(update);
+        transition.ready.catch(() => { /* Navigation may interrupt this animation. */ });
+      }
+      else update();
+    }));
+  }
 
-    const overlay = document.createElement("div");
-    overlay.className = "modal-overlay";
-    overlay.hidden = true;
-    overlay.innerHTML = `
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
-        <button class="modal-close" type="button" aria-label="Close project details">✕</button>
-        <div class="modal-media">
-          <div class="modal-track" id="modalTrack" tabindex="0" aria-label="Project screenshots"></div>
-          <button class="modal-nav modal-nav--prev" type="button" aria-label="Previous screenshot">←</button>
-          <button class="modal-nav modal-nav--next" type="button" aria-label="Next screenshot">→</button>
-          <span class="modal-count" id="modalCount"></span>
-        </div>
-        <div class="modal-body">
-          <div>
-            <span class="tag" id="modalType"></span>
-            <h3 id="modalTitle"><a class="modal-title-link" id="modalTitleLink" href="#" target="_blank" rel="noopener noreferrer"><span id="modalTitleText"></span><span class="modal-title-arrow" aria-hidden="true">↗</span></a></h3>
-            <p class="modal-visit-hint" id="modalVisitHint"><span id="modalHintVerb">Tap</span> the name to visit the website</p>
-            <p class="modal-desc" id="modalDesc"></p>
-          </div>
-          <div class="modal-side">
-            <h4>What's on the site</h4>
-            <ul class="modal-list" id="modalList"></ul>
-            <a class="btn btn-primary" id="modalVisit" href="#" target="_blank" rel="noopener noreferrer">Visit live site ↗</a>
-          </div>
-        </div>
+  const gallery = document.querySelector(".gallery");
+  if (gallery) {
+    const pictures = [...gallery.querySelectorAll("img")];
+    const pager = document.querySelector(".pager");
+    const viewer = document.createElement("dialog");
+    viewer.className = "zoom-view";
+    viewer.setAttribute("aria-label", "Project screenshots");
+    viewer.innerHTML = `
+      <button class="dismiss" aria-label="Close viewer" autofocus>×</button>
+      <div class="lightbox"></div>
+      <div class="controls">
+        <button aria-label="Previous screenshot">Previous</button>
+        <output></output>
+        <button aria-label="Next screenshot">Next</button>
       </div>`;
-    document.body.appendChild(overlay);
+    document.body.append(viewer);
+    const lightbox = viewer.querySelector(".lightbox");
+    const controls = viewer.querySelector(".controls");
+    const single = pictures.length === 1;
+    controls.hidden = single;
 
-    const $ = (sel) => overlay.querySelector(sel);
-    const track = $("#modalTrack");
-    const prev = $(".modal-nav--prev");
-    const next = $(".modal-nav--next");
-    const count = $("#modalCount");
-    let lastFocus = null;
-    let total = 0;
-
-    const currentIndex = () => Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
-    const syncNav = () => {
-      const i = currentIndex();
-      count.textContent = total > 1 ? `${i + 1} / ${total}` : "";
-      prev.hidden = total < 2;
-      next.hidden = total < 2;
-    };
-    const go = (delta) => {
-      const target = (currentIndex() + delta + total) % total;
-      track.scrollTo({ left: target * track.clientWidth, behavior: prefersReducedMotion ? "auto" : "smooth" });
-    };
-
-    const open = (el) => {
-      lastFocus = document.activeElement;
-      const d = el.dataset;
-      const images = (d.modalImages || "").split("|").map((s) => s.trim()).filter(Boolean);
-      total = images.length;
-      track.innerHTML = "";
-      images.forEach((src, i) => {
-        const img = document.createElement("img");
-        img.src = src;
-        img.alt = `${d.modalTitle} screenshot ${i + 1}`;
-        img.decoding = "async";
-        track.appendChild(img);
+    function slider(root, buttons, images, fullscreen) {
+      const track = document.createElement("div");
+      track.className = "swiper-wrapper";
+      images.forEach((original, i) => {
+        const slide = document.createElement("div");
+        slide.className = "swiper-slide";
+        const img = fullscreen ? original.cloneNode() : original;
+        img.loading = i < 2 || i === images.length-1 ? "eager" : "lazy";
+        slide.append(img);
+        track.append(slide);
       });
-      track.scrollLeft = 0;
-      $("#modalType").textContent = d.modalType || "";
-      $("#modalTitleText").textContent = d.modalTitle || "";
-      const titleLink = $("#modalTitleLink");
-      const hint = $("#modalVisitHint");
-      if (d.modalUrl) {
-        titleLink.href = d.modalUrl;
-        titleLink.removeAttribute("aria-disabled");
-        titleLink.setAttribute("aria-label", `${d.modalTitle} — visit the live website (opens in a new tab)`);
-        $("#modalHintVerb").textContent = window.matchMedia("(hover: hover)").matches ? "Click" : "Tap";
-        hint.hidden = false;
-      } else {
-        titleLink.removeAttribute("href");
-        titleLink.setAttribute("aria-disabled", "true");
-        hint.hidden = true;
-      }
-      $("#modalDesc").textContent = d.modalDescription || "";
-      const list = $("#modalList");
-      list.innerHTML = "";
-      (d.modalPoints || "").split("|").filter(Boolean).forEach((point) => {
-        const li = document.createElement("li");
-        li.textContent = point.trim();
-        list.appendChild(li);
+      root.append(track);
+      root.classList.add("slides");
+      const count = buttons?.querySelector("output");
+      const swiper = new Swiper(root, {
+        loop: !single, speed: prefersReducedMotion ? 0 : 300, threshold: 8,
+        resistanceRatio: .85, preventInteractionOnTransition: true,
+        allowTouchMove: !single, simulateTouch: false, a11y: { enabled: false },
+        on: { realIndexChange(s) { if (count) count.value = (s.realIndex+1)+" / "+images.length; } }
       });
-      const visit = $("#modalVisit");
-      visit.hidden = !d.modalUrl;
-      if (d.modalUrl) visit.href = d.modalUrl;
-      syncNav();
-
-      overlay.hidden = false;
-      document.body.classList.add("modal-open");
-      requestAnimationFrame(() => overlay.classList.add("is-open"));
-      $(".modal-close").focus();
-    };
-
-    const close = () => {
-      overlay.classList.remove("is-open");
-      document.body.classList.remove("modal-open");
-      window.setTimeout(() => {
-        overlay.hidden = true;
-      }, prefersReducedMotion ? 0 : 250);
-      lastFocus?.focus?.();
-    };
-
-    projects.forEach((el) => {
-      el.addEventListener("click", (e) => {
-        if (e.target.closest("a")) return;
-        open(el);
-      });
-      el.addEventListener("keydown", (e) => {
-        if (e.target !== el) return;
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          open(el);
+      if (count) count.value = "1 / "+images.length;
+      const move = dir => dir < 0 ? swiper.slidePrev() : swiper.slideNext();
+      buttons?.querySelectorAll("button").forEach((button,i) => button.onclick = () => move(i ? 1 : -1));
+      (fullscreen ? viewer : root).addEventListener("keydown", event => {
+        if (["ArrowLeft","ArrowRight"].includes(event.key)) {
+          event.preventDefault();
+          move(event.key === "ArrowLeft" ? -1 : 1);
         }
       });
-    });
+      return swiper;
+    }
 
-    $(".modal-close").addEventListener("click", close);
-    prev.addEventListener("click", () => go(-1));
-    next.addEventListener("click", () => go(1));
-    track.addEventListener("scroll", () => window.requestAnimationFrame(syncNav), { passive: true });
-    overlay.addEventListener("click", (e) => {
-      if (e.target === overlay) close();
-    });
-    document.addEventListener("keydown", (e) => {
-      if (overlay.hidden) return;
-      if (e.key === "Escape") close();
-      if (e.key === "ArrowLeft" && total > 1) go(-1);
-      if (e.key === "ArrowRight" && total > 1) go(1);
-      if (e.key === "Tab") {
-        const focusables = Array.from(overlay.querySelectorAll("button:not([hidden]), a[href]:not([hidden]), [tabindex='0']"));
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
+    if (window.Swiper) {
+      const inline = slider(gallery, pager, pictures, false);
+      let large, offset, openedAt;
+      function openViewer() {
+        if (viewer.open || !inline.allowClick) return;
+        offset = window.scrollY;
+        openedAt = performance.now();
+        document.body.style.top = -offset+"px";
+        document.body.classList.add("viewing");
+        viewer.showModal();
+        large ||= slider(lightbox, controls, pictures, true);
+        large.update();
+        large.slideToLoop(inline.realIndex, 0);
       }
-    });
-  };
-  initProjectModals();
+      gallery.setAttribute("role", "button");
+      gallery.setAttribute("aria-label", "Open full screen screenshots");
+      gallery.addEventListener("click", openViewer);
+      gallery.addEventListener("keydown", event => {
+        if (event.key === "Enter" || event.key === " ") {
+          event.preventDefault();
+          openViewer();
+        }
+      });
+      viewer.querySelector(".dismiss").onclick = () => viewer.close();
+      viewer.onclick = event => {
+        if (performance.now()-openedAt > 500 && !event.target.closest("button,img,output")) viewer.close();
+      };
+      viewer.addEventListener("close", () => {
+        document.body.classList.remove("viewing");
+        document.body.style.top = "";
+        window.scrollTo({top:offset,behavior:"instant"});
+        inline.slideToLoop(large.realIndex, 0);
+        gallery.focus({preventScroll:true});
+      });
+    }
+  }
 
   /* ---------- Home metrics ---------- */
   const animateTo = (el, to, format, duration = 900) => {
@@ -260,7 +241,7 @@ document.addEventListener("DOMContentLoaded", () => {
       .then((html) => {
         if (!html) return;
         const doc = new DOMParser().parseFromString(html, "text/html");
-        const n = doc.querySelectorAll(".project[data-modal-title]").length;
+        const n = doc.querySelectorAll(".project-grid .project").length;
         if (n > 0) animateTo(projectsEl, n, (v) => String(Math.round(v)));
       })
       .catch(() => {});
@@ -913,3 +894,148 @@ document.addEventListener("DOMContentLoaded", () => {
       });
   });
 });
+
+/* Project open: the iPhone slides off to the left and the laptop screen zooms to fill the view. */
+(() => {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches || !Element.prototype.animate) return;
+  const ease = "cubic-bezier(.7,0,.2,1)";
+  let busy = null;
+  const cleanup = () => {
+    if (!busy) return;
+    busy.layer.remove();
+    busy.media.style.visibility = "";
+    busy.media.style.viewTransitionName = busy.vtName;
+    busy = null;
+  };
+  addEventListener("pageshow", cleanup);
+  document.addEventListener("click", (e) => {
+    const card = e.target.closest?.("a.project[href]");
+    if (!card || busy || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || card.target === "_blank") return;
+    const media = card.querySelector(".project-media"), nb = media?.querySelector(".notebook");
+    if (!nb) return;
+    e.preventDefault();
+    const vw = innerWidth, vh = innerHeight, mr = media.getBoundingClientRect(), nr = nb.getBoundingClientRect();
+    const layer = document.createElement("div");
+    layer.className = "zoom-layer";
+    const shade = document.createElement("i");
+    shade.style.cssText = `position:absolute;inset:0;background:${getComputedStyle(document.body).backgroundColor}`;
+    layer.append(shade);
+    const clone = media.cloneNode(true);
+    clone.style.cssText = `position:fixed;left:${mr.left}px;top:${mr.top}px;width:${mr.width}px;height:${mr.height}px;margin:0;transform-origin:0 0;transition:none;view-transition-name:none;will-change:transform`;
+    clone.querySelectorAll("img").forEach((i) => (i.loading = "eager"));
+    layer.append(clone);
+    document.body.append(layer);
+    busy = { layer, media, vtName: media.style.viewTransitionName };
+    media.style.visibility = "hidden";
+    media.style.viewTransitionName = "none";
+    // A real camera dolly: perspective on the layer, the laptop travels toward the lens on Z.
+    // On phones the camera flies into the iPhone; on larger screens into the laptop.
+    const phoneShot = innerWidth <= 640 && media.querySelector(".phone-screen");
+    const sr = (phoneShot || nb.querySelector("img") || nb).getBoundingClientRect();
+    const cx = sr.left - mr.left + sr.width / 2, cy = sr.top - mr.top + sr.height / 2;
+    const P = 1000, end = Math.max(vw / sr.width, vh / sr.height) * 1.15;
+    const px = vw / 2 - mr.left - cx, py = vh / 2 - mr.top - cy;
+    const z1 = P * (1 - 1 / 1.08), z2 = P * (1 - 1 / end);
+    layer.style.perspective = P + "px";
+    clone.style.isolation = "auto";
+    clone.style.transformStyle = "preserve-3d";
+    const flash = document.createElement("i");
+    flash.style.cssText = shade.style.cssText;
+    layer.append(flash);
+    const T = 1100;
+    shade.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 520, easing: "cubic-bezier(.3,0,.2,1)", fill: "both" });
+    if (phoneShot) {
+      // The laptop steps back and out of frame to the right while the camera locks onto the iPhone.
+      clone.querySelectorAll(".notebook,.metal-base").forEach((el) => el.animate([
+        { transform: "translate3d(0,0,0) rotateY(0deg)", opacity: 1 },
+        { transform: "translate3d(18%,0,-160px) rotateY(-12deg)", opacity: 1, offset: .45 },
+        { transform: "translate3d(70%,0,-420px) rotateY(-22deg)", opacity: 0 }
+      ], { duration: T * .6, easing: "cubic-bezier(.45,0,.3,1)", fill: "forwards" }));
+      clone.querySelector(".handset")?.style.setProperty("z-index", "3");
+    } else {
+      clone.querySelector(".metal-base")?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: 260, fill: "forwards" });
+      // The phone sits in front of the laptop, so it slides aside and sweeps past the lens.
+      clone.querySelector(".handset")?.animate([
+        { transform: "translate3d(0,0,0) rotateY(0deg)" },
+        { transform: "translate3d(-38%,1%,40px) rotateY(10deg)", offset: .4, easing: "cubic-bezier(.4,0,.6,1)" },
+        { transform: "translate3d(-260%,4%,420px) rotateY(24deg)" }
+      ], { duration: T * .62, easing: "cubic-bezier(.45,0,.3,1)", fill: "forwards" });
+    }
+    // Sampled path: pan + tilt settle first, then a dolly whose apparent size grows geometrically.
+    const io = (x) => (x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+    const sine = (x) => -(Math.cos(Math.PI * x) - 1) / 2;
+    const frames = [];
+    for (let i = 0; i <= 40; i++) {
+      const u = i / 40, a = io(Math.min(u / .42, 1)), d = sine(Math.max(0, (u - .2) / .8));
+      const k = Math.pow(end, d), z = P * (1 - 1 / k), tilt = a * (1 - d);
+      frames.push({ transform: `translate3d(${px * a}px,${py * a}px,${z}px) rotateX(${3 * tilt}deg) rotateY(${-5 * tilt}deg)` });
+    }
+    clone.animate(frames, { duration: T, fill: "forwards" });
+    flash.animate([{ opacity: 0 }, { opacity: 0, offset: .7 }, { opacity: 1 }], { duration: T, easing: "ease-in", fill: "both" });
+    const zoom = { finished: new Promise((r) => setTimeout(r, T + 10)) };
+    const go = () => { try { sessionStorage.bywZoom = "1"; } catch {} location.href = card.href; };
+    zoom.finished.then(go, go);
+  });
+})();
+
+/* Desktop: once scrolled, the back pill docks in the free space left of the floating navbar. */
+(() => {
+  const back = document.querySelector(".case>.back"), nav = document.querySelector(".site-header .nav-wrap");
+  if (!back || !nav) return;
+  const ph = document.createElement("span");
+  let docked = false, start = 0, raf = 0;
+  const measure = () => { if (!docked) start = back.getBoundingClientRect().top + scrollY; };
+  const update = () => {
+    raf = 0;
+    const n = nav.getBoundingClientRect(), w = back.offsetWidth, h = back.offsetHeight;
+    const fits = innerWidth > 960 && n.left >= w + 32;
+    const want = fits && scrollY > start - (n.top + n.height / 2 - h / 2);
+    if (want !== docked) {
+      docked = want;
+      if (docked) { ph.style.cssText = `display:block;height:${h}px;margin-bottom:${getComputedStyle(back).marginBottom}`; back.before(ph); back.classList.add("docked"); }
+      else { ph.remove(); back.classList.remove("docked"); back.style.left = back.style.top = ""; measure(); }
+    }
+    if (docked) { back.style.left = Math.round((n.left - w) / 2) + "px"; back.style.top = Math.round(n.top + n.height / 2 - h / 2) + "px"; }
+    back.style.transition = "top .3s,left .3s,background .25s,color .25s,box-shadow .25s,transform .25s";
+  };
+  const queue = () => { if (!raf) raf = requestAnimationFrame(update); };
+  measure(); update();
+  addEventListener("scroll", queue, { passive: true });
+  document.querySelector(".site-header").addEventListener("transitionend", queue);
+  setInterval(() => { if (docked) queue(); }, 400);
+  addEventListener("resize", () => { if (docked) { docked = false; ph.remove(); back.classList.remove("docked"); back.style.left = back.style.top = ""; } measure(); queue(); });
+})();
+
+/* Back button returns to where the visitor came from: home, or Projects with the same filter and scroll. */
+(() => {
+  const names = { all: "All projects", business: "Business", event: "Events", personal: "Personal" };
+  document.addEventListener("click", (e) => {
+    const card = e.target.closest?.("a[href*='/work/'], a[href^='work/']");
+    if (!card || /\/work\//.test(location.pathname) || card.classList.contains("back")) return;
+    const pressed = document.querySelector("[data-filter][aria-pressed=true]");
+    const page = location.pathname.replace(/index\.html$/, "");
+    const kind = pressed?.dataset.filter || "all";
+    const label = pressed ? names[kind] || "All projects" : /\/about\/$/.test(page) ? "About" : /\/services\/$/.test(page) ? "Services" : /\/contact\/$/.test(page) ? "Contact" : /\/projects\/$/.test(page) ? "All projects" : "Home";
+    try {
+      sessionStorage.bywFrom = JSON.stringify({ url: location.pathname, kind: pressed ? kind : "", label });
+    } catch {}
+  }, true);
+  const back = document.querySelector(".case>.back");
+  if (!back) return;
+  let from;
+  try { from = JSON.parse(sessionStorage.bywFrom || "null"); } catch {}
+  if (!from) return;
+  const label = back.querySelector("span");
+  if (label) label.textContent = from.label;
+  back.setAttribute("aria-label", "Back to " + from.label);
+  const target = new URL(from.url + (from.kind && from.kind !== "all" ? "?filter=" + from.kind : ""), location.href);
+  back.href = target.pathname + target.search;
+  back.addEventListener("click", (e) => {
+    let ref;
+    try { ref = new URL(document.referrer); } catch {}
+    if (ref && ref.origin === location.origin && ref.pathname === from.url && history.length > 1) {
+      e.preventDefault();
+      history.back();
+    }
+  });
+})();
