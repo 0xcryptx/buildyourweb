@@ -26,12 +26,24 @@ document.addEventListener("DOMContentLoaded", () => {
 
   /* ---------- Mobile menu ---------- */
   const menuToggle = document.querySelector(".menu-toggle");
+  let menuScroll = 0;
   const setMenu = (open) => {
     if (!menuToggle) return;
     menuToggle.setAttribute("aria-expanded", String(open));
     menuToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
     document.body.classList.toggle("nav-open", open);
+    menuScroll = window.scrollY;
   };
+  document.addEventListener("click", (e) => {
+    if (document.body.classList.contains("nav-open") && !header?.contains(e.target)) {
+      e.preventDefault();
+      e.stopPropagation();
+      setMenu(false);
+    }
+  }, true);
+  window.addEventListener("scroll", () => {
+    if (document.body.classList.contains("nav-open") && Math.abs(window.scrollY - menuScroll) > 60) setMenu(false);
+  }, { passive: true });
   menuToggle?.addEventListener("click", () => {
     setMenu(menuToggle.getAttribute("aria-expanded") !== "true");
   });
